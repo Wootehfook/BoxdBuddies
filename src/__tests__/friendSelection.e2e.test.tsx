@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { FriendSelectionPage } from "../components/FriendSelectionPage";
 
@@ -22,8 +22,8 @@ class LocalStorageMock {
 describe("FriendSelectionPage (integration) - renders cached watchlist counts", () => {
   beforeEach(() => {
     // Provide test localStorage
-    // @ts-expect-error - assign minimal localStorage for test env
-    globalThis.localStorage = new LocalStorageMock();
+    // Window.localStorage is getter-only under jsdom 27+/vitest 5; stub it instead of assigning
+    vi.stubGlobal("localStorage", new LocalStorageMock());
   });
 
   it("shows cached watchlistCount from WebCacheService data shape", async () => {
