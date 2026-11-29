@@ -55,8 +55,8 @@ describe("WatchlistFetcher Integration", () => {
     vi.useFakeTimers();
 
     // Set up localStorage mock
-    // @ts-expect-error - provide a minimal localStorage in test env
-    globalThis.localStorage = new LocalStorageMock();
+    // Window.localStorage is getter-only under jsdom 27+/vitest 5; stub it instead of assigning
+    vi.stubGlobal("localStorage", new LocalStorageMock());
 
     // Provide a minimal window shape for tests without using `any`
     Object.defineProperty(globalThis, "window", {

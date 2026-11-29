@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- CI: run all Node-based workflows on Node 22 (was 20, EOL) to match `engines: >=22.22.1`; unblocks jsdom 30
+- Tests: stub `localStorage` via `vi.stubGlobal` and load jest-dom's Vitest entry point so the suite is compatible with Vitest 5
+- Dependabot: drop the stale `cargo` (`/src-tauri`) config that failed every week; hold TypeScript 7 until typescript-eslint supports it
+
 ## [2.1.7] - 2026-10-24
 
 ### Security
