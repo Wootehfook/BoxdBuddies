@@ -7,6 +7,7 @@ import {
 } from "../services/watchlistFetcher";
 import { WebCacheService } from "../services/cacheService";
 import { logger } from "../utils/logger";
+import { stubLocalStorage } from "./helpers/localStorageMock";
 
 // Mock dependencies
 vi.mock("../utils/logger");
@@ -30,23 +31,6 @@ Object.defineProperty(globalThis, "window", {
   },
 });
 
-// Mock localStorage for WebCacheService
-class LocalStorageMock {
-  store: Record<string, string> = {};
-  getItem(key: string) {
-    return this.store[key] ?? null;
-  }
-  setItem(key: string, value: string) {
-    this.store[key] = value;
-  }
-  removeItem(key: string) {
-    delete this.store[key];
-  }
-  clear() {
-    this.store = {};
-  }
-}
-
 const MockedLogger = vi.mocked(logger);
 
 describe("WatchlistFetcher Integration", () => {
@@ -55,8 +39,7 @@ describe("WatchlistFetcher Integration", () => {
     vi.useFakeTimers();
 
     // Set up localStorage mock
-    // Window.localStorage is getter-only under jsdom 27+/vitest 5; stub it instead of assigning
-    vi.stubGlobal("localStorage", new LocalStorageMock());
+    stubLocalStorage();
 
     // Provide a minimal window shape for tests without using `any`
     Object.defineProperty(globalThis, "window", {
