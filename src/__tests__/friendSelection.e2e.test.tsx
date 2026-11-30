@@ -1,29 +1,11 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { FriendSelectionPage } from "../components/FriendSelectionPage";
-
-// Minimal localStorage mock for test environment
-class LocalStorageMock {
-  store: Record<string, string> = {};
-  getItem(key: string) {
-    return this.store[key] ?? null;
-  }
-  setItem(key: string, value: string) {
-    this.store[key] = value;
-  }
-  removeItem(key: string) {
-    delete this.store[key];
-  }
-  clear() {
-    this.store = {};
-  }
-}
+import { stubLocalStorage } from "./helpers/localStorageMock";
 
 describe("FriendSelectionPage (integration) - renders cached watchlist counts", () => {
   beforeEach(() => {
-    // Provide test localStorage
-    // @ts-expect-error - assign minimal localStorage for test env
-    globalThis.localStorage = new LocalStorageMock();
+    stubLocalStorage();
   });
 
   it("shows cached watchlistCount from WebCacheService data shape", async () => {
