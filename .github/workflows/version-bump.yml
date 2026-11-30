@@ -26,6 +26,13 @@ jobs:
     env:
       RELEASE_PR_TOKEN: ${{ secrets.RELEASE_PR_TOKEN }}
     steps:
+      - name: Require dispatch from develop
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/develop" ]; then
+            echo "::error::Run this workflow from develop (got $GITHUB_REF). Release branches are cut from develop."
+            exit 1
+          fi
+
       - name: Validate release PR token
         run: |
           if [ -z "$RELEASE_PR_TOKEN" ]; then
@@ -158,6 +165,42 @@ jobs:
         run: |
           git add package.json package-lock.json CHANGELOG.md
           git commit -m "chore: bump version to ${{ steps.bump_version.outputs.new_version }}"
+
+      # Releases are squash-merged into main (main requires linear history),
+      # so main and develop never share a recent merge base and every release
+      # PR shows as conflicted against an ancient ancestor (v2.1.8: 101 files
+      # "changed" vs 19 real). Recording main as a parent with `-s ours` makes
+      # the PR diff exact without changing the release tree. This is only safe
+      # when develop already contains everything on main, so verify that
+      # first: every file main changed since the last release tag must match
+      # this branch, otherwise a hotfix was never synced back.
+      # Added by Claude - 2026-11-29
+      - name: Record main as merged (tree unchanged)
+        run: |
+          git fetch origin main --tags
+          PREV_TAG="v${{ steps.current_version.outputs.version }}"
+          if git rev-parse -q --verify "refs/tags/$PREV_TAG" >/dev/null; then
+            # A file main changed since the last release is unsynced if this
+            # branch still has the pre-change (tagged) version of it. Matching
+            # main, or having changed it further on develop, is fine.
+            UNSYNCED=$(git diff --name-only "$PREV_TAG" origin/main | while read -r f; do
+              if ! git diff --quiet origin/main HEAD -- "$f" && git diff --quiet "$PREV_TAG" HEAD -- "$f"; then
+                echo "$f"
+              fi
+            done)
+            if [ -n "$UNSYNCED" ]; then
+              echo "::error::main has changes since $PREV_TAG that develop is missing (unsynced hotfix?):"
+              echo "$UNSYNCED"
+              exit 1
+            fi
+          else
+            echo "::warning::Tag $PREV_TAG not found; skipping hotfix-sync check."
+          fi
+          TREE_BEFORE=$(git rev-parse HEAD^{tree})
+          git merge -s ours --no-edit origin/main \
+            -m "chore(release): record main as parent of ${{ steps.create_branch.outputs.branch_name }}" \
+            -m "Tree unchanged; makes the release PR diff exact despite squash-merged history."
+          [ "$(git rev-parse HEAD^{tree})" = "$TREE_BEFORE" ] || { echo "::error::tree changed during -s ours merge"; exit 1; }
 
       - name: Push release branch
         run: |
