@@ -7,11 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Movie cards no longer nest the genre-filter `<button>`s inside an `<a>` (invalid HTML); the card is now a keyboard-accessible `role="link"` element, and clicking a genre badge filters without also opening the film page (#326)
+- Cron worker deploy failed for v2.1.7 (`ERESOLVE`) because the job ran on Node 20; it now runs on Node 22 and redeploys when the workflow changes, and can be re-run manually via `workflow_dispatch` (#388, #394)
+
 ### Changed
 
-- CI: run all Node-based workflows on Node 22 (was 20, EOL) to match `engines: >=22.22.1`; unblocks jsdom 30
-- Tests: stub `localStorage` via `vi.stubGlobal` and load jest-dom's Vitest entry point so the suite is compatible with Vitest 5
-- Dependabot: drop the stale `cargo` (`/src-tauri`) config that failed every week; hold TypeScript 7 until typescript-eslint supports it
+- CI: run all Node-based workflows on Node 22 (was 20, EOL) to match `engines: >=22.22.1`; unblocks jsdom 30+ (#393)
+- Tests: stub `localStorage` via `vi.stubGlobal` and load jest-dom's Vitest entry point so the suite is compatible with Vitest 5 (#393)
+- Dependabot: drop the stale `cargo` (`/src-tauri`) config that failed every week; hold TypeScript 7 until typescript-eslint supports it (#393)
+- Update dev dependencies: `vitest` 5.1.2, `jsdom` 31.0.1, `@testing-library/jest-dom` 8.0.0, `@vitejs/plugin-react` 6.3.0, `@typescript-eslint/*`, `@types/node`, `@types/react` (#389, #392, #395, #396, #397, #398, #399, #400)
 
 ## [2.1.7] - 2026-10-24
 
