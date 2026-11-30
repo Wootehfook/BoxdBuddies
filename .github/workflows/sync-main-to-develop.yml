@@ -10,9 +10,20 @@ name: Sync Main to Develop
 #
 # A merge commit is not used here: every branch ruleset in this repo
 # enforces required_linear_history, so a two-parent commit would be
-# rejected (or only pushed via an admin bypass). Instead this cherry-picks
-# main's merge commit onto a fresh branch off develop, producing a single
-# linear commit with identical resulting content.
+# rejected (or only pushed via an admin bypass). Instead the change is
+# applied to a fresh branch off develop as a single linear commit:
+#
+#   - release/* PRs: `git merge --squash <PR head>`. A release branch is cut
+#     from develop, so the merge base is that cut point and only the
+#     release-branch commits (version bump, dated CHANGELOG, any last-minute
+#     fixes) are applied — even if develop has moved since the cut.
+#     Cherry-picking main's squash commit instead diffs against main's old
+#     parent and re-applies all of develop's own changes, which conflicts on
+#     every touched file (this is what broke the v2.1.8 sync).
+#   - hotfix/* PRs: cut from main, so cherry-picking main's squash commit
+#     is the correct single-change diff.
+#
+# Updated by Claude - 2026-11-29
 
 on:
   pull_request:
@@ -37,6 +48,7 @@ jobs:
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
       MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
       - name: Validate release PR token
         run: |
@@ -77,11 +89,23 @@ jobs:
           git fetch origin develop
           git checkout -b "${{ steps.branch.outputs.branch }}" origin/develop
 
-      - name: Attempt cherry-pick of merge commit
+      - name: Apply main's change onto develop
         id: cherry_pick
         run: |
+          if [[ "$HEAD_REF" == release/* ]]; then
+            # The release branch may already be deleted; refs/pull/N/head persists.
+            git fetch origin "refs/pull/$PR_NUMBER/head"
+            METHOD="squash-merge of release branch head ${PR_HEAD_SHA:0:7} (merge base: $(git merge-base HEAD "$PR_HEAD_SHA" | cut -c1-7))"
+            APPLY=(git merge --squash --no-commit "$PR_HEAD_SHA")
+          else
+            METHOD="cherry-pick of main's squash commit ${MERGE_SHA:0:7}"
+            APPLY=(git cherry-pick --no-commit "$MERGE_SHA")
+          fi
+          echo "method=$METHOD" >> "$GITHUB_OUTPUT"
+          echo "Sync method: $METHOD"
+
           set +e
-          git cherry-pick --no-commit "$MERGE_SHA"
+          "${APPLY[@]}"
           STATUS=$?
           set -e
           if [ $STATUS -ne 0 ]; then
@@ -92,7 +116,9 @@ jobs:
               echo "SYNC_EOF"
             } >> "$GITHUB_OUTPUT"
             echo "clean=false" >> "$GITHUB_OUTPUT"
-            git cherry-pick --abort
+            # --no-commit leaves no sequencer state, so `cherry-pick --abort`
+            # exits 128 and (under bash -e) skipped the conflict report.
+            git reset --hard HEAD
           else
             echo "clean=true" >> "$GITHUB_OUTPUT"
           fi
@@ -106,7 +132,7 @@ jobs:
           else
             git commit \
               -m "chore: sync main ($HEAD_REF) back into develop" \
-              -m "Brings develop up to date with main after merging #$PR_NUMBER ($HEAD_REF). Applied as a linear commit (cherry-pick, not a merge commit) since repo branch rulesets require linear history."
+              -m "Brings develop up to date with main after merging #$PR_NUMBER ($HEAD_REF) via ${{ steps.cherry_pick.outputs.method }}. Applied as a linear commit (not a merge commit) since repo branch rulesets require linear history."
           fi
 
       - name: Install dependencies and verify
@@ -135,7 +161,7 @@ jobs:
             echo "This keeps \`develop\`'s history from drifting away from \`main\`, which otherwise causes conflicts the next time a sync is needed (see #287 / #296)."
             echo ""
             echo "- **Source:** \`main\` @ $MERGE_SHA"
-            echo "- **Method:** linear cherry-pick (merge commits are disallowed by branch rules)"
+            echo "- **Method:** ${{ steps.cherry_pick.outputs.method }} — applied as one linear commit (merge commits are disallowed by branch rules)"
             echo ""
             echo "If CI passes and this gets approved, it will merge automatically."
           } > "$PR_BODY_FILE"
@@ -175,7 +201,12 @@ jobs:
             echo '```bash'
             echo "git fetch origin"
             echo "git checkout -b chore/sync-manual-to-develop origin/develop"
-            echo "git cherry-pick --no-commit $MERGE_SHA"
+            if [[ "$HEAD_REF" == release/* ]]; then
+              echo "git fetch origin refs/pull/$PR_NUMBER/head"
+              echo "git merge --squash --no-commit $PR_HEAD_SHA"
+            else
+              echo "git cherry-pick --no-commit $MERGE_SHA"
+            fi
             echo "# resolve conflicts, then:"
             echo "git add -A && git commit"
             echo "git push -u origin chore/sync-manual-to-develop"

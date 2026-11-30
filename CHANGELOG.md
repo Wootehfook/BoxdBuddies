@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Release automation: the main→develop sync now squash-merges the release branch head (correct merge base = the develop cut point) instead of cherry-picking main's squash commit, which conflicted on every release; hotfixes still cherry-pick. The conflict report no longer gets skipped when a sync fails (#404)
+- Release automation: `version-bump` now records main as a parent of the release branch (`-s ours`, tree unchanged) so release PRs show their real diff instead of conflicting, refuses to run if main has unsynced hotfix changes, and must be dispatched from `develop` (#404)
+
 ## [2.1.8] - 2026-11-30
 
 ### Fixed
