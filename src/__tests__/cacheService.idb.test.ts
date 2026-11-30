@@ -1,5 +1,6 @@
 import { describe, it, beforeEach, expect, vi } from "vitest";
 import { WebCacheService } from "../services/cacheService";
+import { LocalStorageMock } from "./helpers/localStorageMock";
 
 // Small mock types to approximate IDB request objects used in tests
 type IDBRequestMock<T = unknown> = {
@@ -93,23 +94,6 @@ class MockIDBFactory {
     if (first === second) return 0;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return (first as any) > (second as any) ? 1 : -1;
-  }
-}
-
-// Minimal localStorage mock for test environment
-class LocalStorageMock {
-  store: Record<string, string> = {};
-  getItem(key: string) {
-    return this.store[key] ?? null;
-  }
-  setItem(key: string, value: string) {
-    this.store[key] = value;
-  }
-  removeItem(key: string) {
-    delete this.store[key];
-  }
-  clear() {
-    this.store = {};
   }
 }
 
