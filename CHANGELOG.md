@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Dev dependencies: bump `cross-spawn` 7.0.6 → 7.1.2 (GHSA-ghv9-86vm-4v8m) and override `ws` to 8.23.1 (GHSA-37g9-w4hg-h9qr; pinned at 8.21.0 by wrangler's `miniflare`). Dev/tooling only — the production dependency audit was already clean
+
 ### Fixed
 
 - Release automation: the main→develop sync now squash-merges the release branch head (correct merge base = the develop cut point) instead of cherry-picking main's squash commit, which conflicted on every release; hotfixes still cherry-pick. The conflict report no longer gets skipped when a sync fails (#404)
