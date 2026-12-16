@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - Dev dependencies: bump `cross-spawn` 7.0.6 → 7.1.2 (GHSA-ghv9-86vm-4v8m) and override `ws` to 8.23.1 (GHSA-37g9-w4hg-h9qr; pinned at 8.21.0 by wrangler's `miniflare`). Dev/tooling only — the production dependency audit was already clean
+- Dev dependencies: bump transitive `semver` to 6.3.2 / 7.8.6 (GHSA-rfgr-cjwv-66j6, ReDoS in range parsing) via `npm audit fix`. Dev/tooling only — production dependency audit clean
 
 ### Fixed
 
